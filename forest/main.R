@@ -3,9 +3,12 @@ library(dplyr)
 library(here)
 library(readr)
 library(pROC)
+library(tidyverse)
 
 
 patient_data <- readRDS(here("data", "clean", "patients_clean.rds"))
+
+nrow(patient_data)
 
 folds <- read_csv(here("data", "clean", "cv_folds.csv"))
 
@@ -20,31 +23,83 @@ model_data <- patient_data |>
       labels = c("Living", "Deceased")
     )
   )
-  
+
+nrow(model_data)
+
 # load the feature sets
 source(here("scripts", "feature_sets.R"))
 
-# individual files for forest
-source(here("forest", "01_baseline.R"))
-source(here("forest", "02_early_response.R"))
-source(here("forest", "03_combined.R"))
+# # individual files for forest
+# source(here("forest", "01_baseline.R"))
+# source(here("forest", "02_early_response.R"))
+# source(here("forest", "03_combined.R"))
+
+# training function
+source(here("forest", "train_rf_cv.R"))
+
+
+baseline_rf <- train_rf_cv(
+  model_data,
+  baseline_vars
+)
+
+response_rf <- train_rd_cv(
+  model_data,
+  baseline_vars
+)
+
+combined_rf <- train_rf_cv(
+  model_data,
+  combined_vars
+)
+
 
 # Evaluation function
 source(here("forest", "04_evaluation.R"))
 
 baseline_metrics <- evaluate_model(
-  baseline_results$actual,
-  baseline_results$probabilities
+  actual = baseline_rf$predictions$actual,
+  probabilies = baseline_rf$predictions$probability,
+  threshold = 0.165
 )
 
 early_metrics <- evaluate_model(
-  early_results$actual,
-  early_results$probabilities
+  actual = response_rf$predictions$actual,
+  probabilities = response_rf$predictions$probability,
+  threshold = 0.165
 )
 
 combined_metrics <- evaluate_model(
-  combined_results$actual,
-  combined_results$probabilities
+  actual = combined_rf$predictions$actual,
+  probabilities = combined_rf$predictions$probability,
+  threshold = 0.165
+)
+
+
+# ROC Curves
+plot(
+  roc_baseline,
+  col = "blue",
+  lwd = 2,
+  main = "Random Forest ROC Curve Comparison",
+  legacy.axes = TRUE
+)
+
+lines(roc_early, col = "red", lwd = 2, add = TRUE)
+lines(roc_combined, col = "darkgreen", lwd = 2, add = TRUE)
+
+abline(a = 0, b = 1, lty = 2, col = "grey")
+
+legend(
+  "bottomright",
+  legend = c(
+    paste0("Baseline (AUC = ", round(auc(roc_baseline), 3), ")"),
+    paste0("Early Response (AUC = ", round(auc(roc_early), 3), ")"),
+    paste0("Combined (AUC = ", round(auc(roc_combined), 3), ")")
+  ),
+  col = c("blue", "red", "darkgreen"),
+  lwd = 2,
+  bty = "n"
 )
 
 # Metrics summary, [row names]
@@ -55,6 +110,29 @@ final_table <- dplyr::bind_rows(
   .id = "Model"
 )
 
+print("Final Table:")
 print(final_table)
+
+
+# Variable importance ranking
+print(rank)
+
+importance_df <- data.frame(
+  Predictor = names(mean_importance),
+  Importance = as.numeric(mean_importance)
+)
+
+ggplot(
+  importance_df,
+  aes(x = reorder(Predictor, Importance), y = Importance)
+) + 
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(
+    title = "Combined Random Forest Importance",
+    x = "Predictor",
+    y = "Importance",
+  ) + 
+  theme_minimal()
 
 

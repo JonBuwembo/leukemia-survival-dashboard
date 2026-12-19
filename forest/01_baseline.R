@@ -78,7 +78,7 @@ for (i in 1:5) {
     
     # process predictions
     predicted_status[[i]] <- ifelse(
-      death_probabilities < 0.3,
+      death_probabilities < 0.165,
       "Living",
       "Deceased"
     )
