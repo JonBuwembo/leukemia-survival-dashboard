@@ -17,12 +17,13 @@ models <- list()
 predictions <- list()
 predicted_status <- list()
 ground_truth_status <- list()
+importance_scores <- list()
+
 
 combined_formula <- reformulate(
   combined_vars,
   response = "deceased"
 )
-
 
 for (i in 1:5) {
   # extracts baseline_vars variable
@@ -49,6 +50,8 @@ for (i in 1:5) {
     )
   )
   
+  importance_scores[[i]] <- rf_model$variable.importance
+  
   models[[i]] <- rf_model
   
   predictions[[i]] <- predict(
@@ -60,7 +63,7 @@ for (i in 1:5) {
   
   # process predictions
   predicted_status[[i]] <- ifelse(
-    death_probabilities < 0.3,
+    death_probabilities < 0.165,
     "Living",
     "Deceased"
   )
@@ -100,15 +103,6 @@ precision <- TP / (TP + FP)
 recall <- TP / (TP + FN)
 specificity <- TN / (TN + FP)
 
-# accuracy
-# [1] 0.8230563
-# precision
-# [1] 0.4378109
-# recall
-# [1] 0.3682008
-# specificity
-# [1] 0.9098164
-
 library(pROC)
 
 # return every row in deceased column
@@ -124,58 +118,16 @@ combined_results <- list(
   probabilities = all_death_probabilities
 )
 
-# 
-# thresholds <- seq(0.1, 0.9, by = 0.1)
-# thresholds_res <- lapply(thresholds, function(threshold) {
-#   
-#   predicted_status <- ifelse(
-#     all_death_probabilities < threshold,
-#     "Living",
-#     "Deceased"
-#   )
-#   
-#   tp <- sum(predicted_status == "Deceased" & all_actual == "Deceased")
-#   fp <- sum(predicted_status == "Deceased" & all_actual == "Living")
-#   fn <- sum(predicted_status == "Living" & all_actual == "Deceased")
-#   tn <- sum(predicted_status == "Living" & all_actual == "Living")
-#   
-#   data.frame(
-#     threshold = threshold,
-#     precision = tp / (tp + fp),
-#     recall = tp / (fn + tp),
-#     specificity = tn / (tn + fp)
-#   )
-# })
-# 
-# 
-# thresholds_table <- dplyr::bind_rows(thresholds_res)
-# View(thresholds_table)
+length(combined_results$actual)
+length(combined_results$probabilities)
 
-# 
-# # roc calculation
-# # tells us how well the model split the two classes under certain thresholds.
-# roc_result <- roc(
-#   response = all_actual,
-#   predictor = all_death_probabilities,
-#   levels = c("Living", "Deceased"),
-#   direction = "<"
-# )
-# 
-# auc(roc_result)
-# ## Combined ROC-AUC score is 0.772
-# ## ROC-AUC is independent from threshold 0.3 because it depends on probabilities
-# 
-# windows(width=8, height=6)
-# 
-# # plotting ROC-AUC
-# plot(
-#   roc_result,
-#   main = "Combined Explanatory Variables Random Forest ROC Curve",
-#   col = "blue",
-#   lwd = 2
-# )
-# 
-# 
-# 
-# 
-# 
+# importance of variables
+importance_matrix <- do.call(rbind, importance_scores)
+
+# average calculation of importance across every predictor
+mean_importance <- colMeans(importance_matrix)
+
+
+# Sort from highest to lowest importance
+rank <- sort(mean_importance, decreasing = TRUE)
+
