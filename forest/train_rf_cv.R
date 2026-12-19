@@ -30,8 +30,8 @@ train_rf_cv <- function(data, features,
       num.trees = num_trees,
       mtry = mtry,
       min.node.size = min_node_size,
-      class.weights = class_weights,
-      importance = "permutations"
+      class.weights = class_weight,
+      importance = "permutation"
     )
     
     probabilities <- predict(

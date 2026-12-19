@@ -43,9 +43,9 @@ baseline_rf <- train_rf_cv(
   baseline_vars
 )
 
-response_rf <- train_rd_cv(
+response_rf <- train_rf_cv(
   model_data,
-  baseline_vars
+  response_vars
 )
 
 combined_rf <- train_rf_cv(
@@ -59,7 +59,7 @@ source(here("forest", "04_evaluation.R"))
 
 baseline_metrics <- evaluate_model(
   actual = baseline_rf$predictions$actual,
-  probabilies = baseline_rf$predictions$probability,
+  probabilities = baseline_rf$predictions$probability,
   threshold = 0.165
 )
 
@@ -75,6 +75,17 @@ combined_metrics <- evaluate_model(
   threshold = 0.165
 )
 
+# Check if every single patient has a prediction
+preds <- combined_rf$predictions
+stopifnot(
+  nrow(preds) == nrow(model_data),
+  !anyDuplicated(preds$patient_id),
+  !anyNA(preds$probability),
+  all(preds$probability >= 0 & preds$probability <= 1),
+  setequal(preds$patient_id, model_data$patient_id)
+)
+
+print(table(preds$fold))
 
 # ROC Curves
 plot(
@@ -116,23 +127,43 @@ print(final_table)
 
 # Variable importance ranking
 print(rank)
+# 
+# importance_df <- data.frame(
+#   Predictor = names(mean_importance),
+#   Importance = as.numeric(mean_importance)
+# )
+# 
+# ggplot(
+#   importance_df,
+#   aes(x = reorder(Predictor, Importance), y = Importance)
+# ) + 
+#   geom_col(fill = "steelblue") +
+#   coord_flip() +
+#   labs(
+#     title = "Combined Random Forest Importance",
+#     x = "Predictor",
+#     y = "Importance",
+#   ) + 
+#   theme_minimal()
+source(here("scripts", "save_predictions.R"))
 
-importance_df <- data.frame(
-  Predictor = names(mean_importance),
-  Importance = as.numeric(mean_importance)
-)
+# validate predictions again using team code.
+save_rf <- function(results, feature_set) {
+  predictions <- data.frame(
+    patient_id = results$patient_id,
+    fold = results$fold,
+    score = results$probability
+  )
+  
+  save_predictions(
+    predictions,
+    model = "rf",
+    feature_set = feature_set,
+    data_version = "complete_case"
+  )
+}
 
-ggplot(
-  importance_df,
-  aes(x = reorder(Predictor, Importance), y = Importance)
-) + 
-  geom_col(fill = "steelblue") +
-  coord_flip() +
-  labs(
-    title = "Combined Random Forest Importance",
-    x = "Predictor",
-    y = "Importance",
-  ) + 
-  theme_minimal()
-
+save_rf(baseline_rf$predictions, feature_set = "baseline")
+save_rf(response_rf$predictions, feature_set = "response")
+save_rf(combined_rf$predictions, feature_set = "combined")
 
