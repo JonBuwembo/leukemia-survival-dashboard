@@ -29,11 +29,6 @@ nrow(model_data)
 # load the feature sets
 source(here("scripts", "feature_sets.R"))
 
-# # individual files for forest
-# source(here("forest", "01_baseline.R"))
-# source(here("forest", "02_early_response.R"))
-# source(here("forest", "03_combined.R"))
-
 # training function
 source(here("forest", "train_rf_cv.R"))
 
