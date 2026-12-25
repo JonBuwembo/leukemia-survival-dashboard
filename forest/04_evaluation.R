@@ -97,7 +97,7 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
 # ROC curve baseline
 roc_baseline <- roc(
   response = baseline_rf$predictions$actual,
-  predictor = baseline_rf$predictions$probability,
+  predictor = baseline_rf$predictions$score,
   levels = c("Living", "Deceased"),
   direction = "<",
   quiet = TRUE
@@ -106,7 +106,7 @@ roc_baseline <- roc(
 # ROC curve for early treatment response
 roc_early <- roc(
   response = response_rf$predictions$actual,
-  predictor = response_rf$predictions$probability,
+  predictor = response_rf$predictions$score,
   levels = c("Living", "Deceased"),
   direction = "<",
   quiet = TRUE
@@ -115,7 +115,7 @@ roc_early <- roc(
 # ROC curve combined feature set
 roc_combined <- roc(
   response = combined_rf$predictions$actual,
-  predictor = combined_rf$predictions$probability,
+  predictor = combined_rf$predictions$score,
   levels = c("Living", "Deceased"),
   direction = "<",
   quiet = TRUE

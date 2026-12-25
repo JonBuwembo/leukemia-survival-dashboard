@@ -16,6 +16,9 @@ train_rf_cv <- function(data, features,
   prediction_list <- vector("list", 5)
   importance_list <- vector("list", 5)
   
+  # validate folds before training
+  validate_folds(data, 5)
+  
   for (k in 1:5) {
     
     train <- filter(data, fold != k)
@@ -45,14 +48,23 @@ train_rf_cv <- function(data, features,
       patient_id = validation$patient_id,
       fold = validation$fold,
       actual = as.character(validation$deceased),
-      probability = probabilities
+      score = probabilities
     )
     
     # importance list for this fold
     importance_list[[k]] <- model$variable.importance
   }
   
-  # bind predictions into one big data frame and impo
+  # combining all held out predictions
+  all_predictions <- bind_rows(prediction_list)
+  
+  # Validation before returning
+  expected_patients <- data |>
+    select(patient_id, fold)
+  
+  validate_predictions(all_predictions, expected_patients)
+  
+  # bind predictions into one big data frame
   return(list(
     predictions = bind_rows(prediction_list),
     importance = colMeans(do.call(rbind, importance_list))

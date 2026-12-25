@@ -26,6 +26,10 @@ model_data <- patient_data |>
 
 nrow(model_data)
 
+# Validation files sourced here.
+source(here("forest", "validate_folds.R"))
+source(here("forest", "validate_predictions.R"))
+
 # load the feature sets
 source(here("scripts", "feature_sets.R"))
 
@@ -48,25 +52,39 @@ combined_rf <- train_rf_cv(
   combined_vars
 )
 
+stopifnot(
+  setequal(
+    baseline_rf$predictions$patient_id,
+    combined_rf$predictions$patient_id
+  ),
+  setequal(
+    response_rf$predictions$patient_id,
+    combined_rf$predictions$patient_id
+  )
+)
+
+nrow(baseline_rf$predictions)
+nrow(response_rf$predictions)
+nrow(combined_rf$predictions)
 
 # Evaluation function
 source(here("forest", "04_evaluation.R"))
 
 baseline_metrics <- evaluate_model(
   actual = baseline_rf$predictions$actual,
-  probabilities = baseline_rf$predictions$probability,
+  probabilities = baseline_rf$predictions$score,
   threshold = 0.165
 )
 
 early_metrics <- evaluate_model(
   actual = response_rf$predictions$actual,
-  probabilities = response_rf$predictions$probability,
+  probabilities = response_rf$predictions$score,
   threshold = 0.165
 )
 
 combined_metrics <- evaluate_model(
   actual = combined_rf$predictions$actual,
-  probabilities = combined_rf$predictions$probability,
+  probabilities = combined_rf$predictions$score,
   threshold = 0.165
 )
 
@@ -75,12 +93,12 @@ preds <- combined_rf$predictions
 stopifnot(
   nrow(preds) == nrow(model_data),
   !anyDuplicated(preds$patient_id),
-  !anyNA(preds$probability),
-  all(preds$probability >= 0 & preds$probability <= 1),
+  !anyNA(preds$score),
+  all(preds$score >= 0 & preds$score <= 1),
   setequal(preds$patient_id, model_data$patient_id)
 )
 
-print(table(preds$fold))
+# print(table(preds$fold))
 
 # ROC Curves
 plot(
@@ -147,7 +165,7 @@ save_rf <- function(results, feature_set) {
   predictions <- data.frame(
     patient_id = results$patient_id,
     fold = results$fold,
-    score = results$probability
+    score = results$score
   )
   
   save_predictions(
