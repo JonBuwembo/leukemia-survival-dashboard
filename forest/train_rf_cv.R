@@ -66,7 +66,7 @@ train_rf_cv <- function(data, features,
   
   # bind predictions into one big data frame
   return(list(
-    predictions = bind_rows(prediction_list),
+    predictions = all_predictions,
     importance = colMeans(do.call(rbind, importance_list))
   ))
   
