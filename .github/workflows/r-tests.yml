@@ -1,0 +1,50 @@
+
+name: R Model Tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/automated-testing
+
+  pull-request:
+    branches:
+      - main 
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-r:
+    name: Test R ML Pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+      
+      - name: Restore R dependencies
+        uses: r-lib/actions/setup-renv@v2
+
+      - name: Verify dependencies
+        shell: Rscript {0}
+        run: |
+          renv::status()
+      
+      - name: Run automated tests
+        shell: Rscript {0}
+        run: |
+          testthat:test_dir(
+            "tests/testthat",
+            reporter = "summary",
+            stop_on_failure = TRUE
+          )
+
