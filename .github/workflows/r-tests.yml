@@ -4,12 +4,12 @@ name: R Model Tests
 on:
   push:
     branches:
-      - main
+      - master
       - feature/automated-testing
 
   pull_request:
     branches:
-      - main 
+      - master 
 
   workflow_dispatch:
 
