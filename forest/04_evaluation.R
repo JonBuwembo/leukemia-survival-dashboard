@@ -44,11 +44,8 @@
 #   compared with the unweighted model.
 # - suggests class weighting provided limited improvement for the test model.
 
+
 # Helper function to calculate model metrics.
-
-library(pROC)
-
-
 evaluate_model <- function(actual, probabilities, threshold = 0.165) {
   
   # STEP 1: Convert probabilities into predicted classes
@@ -71,20 +68,20 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
   FN <- conf_matrix["Deceased", "Living"]
   
   # STEP 4: Calculate classification metrics
-  precision <- TP / (TP + FP)
-  recall <- TP / (TP + FN)
-  specificity <- TN / (TN + FP)
-  accuracy <- (TP + TN) / (TP + FN + FP + TN)
+  precision <- if (TP + FP == 0) {0} else {TP / (TP + FP)}
+  recall <- if (TP + FN == 0) {0} else {TP / (TP + FN)}
+  specificity <- if (TN + FP == 0) {0} else {TN / (TN + FP)}
+  accuracy <- if (TP + FN +FP + TN == 0) {0} else ((TP + TN) / (TP + FN + FP + TN))
   
   # STEP 5: Calculate ROC-AUC
-  roc_result = roc(
+  roc_result = pROC::roc(
     response = actual,
     predictor = probabilities,
     levels = c("Living", "Deceased"),
     direction = "<"
   )
   
-  f1 <- 2 * (precision * recall) / (precision + recall)
+  f1 <- if (precision + recall == 0){0} else {2 * (precision * recall) / (precision + recall)}
   
   # STEP 6: Return all metrics in one row. [col names]
   return(data.frame(
@@ -93,37 +90,9 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
     Recall = recall, 
     Specificity = specificity,
     F1_Score = f1,
-    ROC_AUC = as.numeric(auc(roc_result))
+    ROC_AUC = as.numeric(pROC::auc(roc_result))
   ))
 }
-
-
-# ROC curve baseline
-roc_baseline <- roc(
-  response = baseline_rf$predictions$actual,
-  predictor = baseline_rf$predictions$probability,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
-
-# ROC curve for early treatment response
-roc_early <- roc(
-  response = response_rf$predictions$actual,
-  predictor = response_rf$predictions$probability,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
-
-# ROC curve combined feature set
-roc_combined <- roc(
-  response = combined_rf$predictions$actual,
-  predictor = combined_rf$predictions$probability,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
 
 
 
