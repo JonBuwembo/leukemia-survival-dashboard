@@ -44,6 +44,7 @@
 #   compared with the unweighted model.
 # - suggests class weighting provided limited improvement for the test model.
 
+
 # Helper function to calculate model metrics.
 evaluate_model <- function(actual, probabilities, threshold = 0.165) {
   
@@ -73,7 +74,7 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
   accuracy <- if (TP + FN +FP + TN == 0) {0} else ((TP + TN) / (TP + FN + FP + TN))
   
   # STEP 5: Calculate ROC-AUC
-  roc_result = roc(
+  roc_result = pROC::roc(
     response = actual,
     predictor = probabilities,
     levels = c("Living", "Deceased"),
@@ -92,34 +93,6 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
     ROC_AUC = as.numeric(auc(roc_result))
   ))
 }
-
-
-# ROC curve baseline
-roc_baseline <- roc(
-  response = baseline_rf$predictions$actual,
-  predictor = baseline_rf$predictions$score,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
-
-# ROC curve for early treatment response
-roc_early <- roc(
-  response = response_rf$predictions$actual,
-  predictor = response_rf$predictions$score,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
-
-# ROC curve combined feature set
-roc_combined <- roc(
-  response = combined_rf$predictions$actual,
-  predictor = combined_rf$predictions$score,
-  levels = c("Living", "Deceased"),
-  direction = "<",
-  quiet = TRUE
-)
 
 
 

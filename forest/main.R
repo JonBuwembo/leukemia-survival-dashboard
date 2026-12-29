@@ -88,6 +88,35 @@ combined_metrics <- evaluate_model(
   threshold = 0.165
 )
 
+
+# ROC curve baseline
+roc_baseline <- roc(
+  response = baseline_rf$predictions$actual,
+  predictor = baseline_rf$predictions$score,
+  levels = c("Living", "Deceased"),
+  direction = "<",
+  quiet = TRUE
+)
+
+# ROC curve for early treatment response
+roc_early <- roc(
+  response = response_rf$predictions$actual,
+  predictor = response_rf$predictions$score,
+  levels = c("Living", "Deceased"),
+  direction = "<",
+  quiet = TRUE
+)
+
+# ROC curve combined feature set
+roc_combined <- roc(
+  response = combined_rf$predictions$actual,
+  predictor = combined_rf$predictions$score,
+  levels = c("Living", "Deceased"),
+  direction = "<",
+  quiet = TRUE
+)
+
+
 # Check if every single patient has a prediction
 preds <- combined_rf$predictions
 stopifnot(
