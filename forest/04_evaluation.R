@@ -90,7 +90,7 @@ evaluate_model <- function(actual, probabilities, threshold = 0.165) {
     Recall = recall, 
     Specificity = specificity,
     F1_Score = f1,
-    ROC_AUC = as.numeric(auc(roc_result))
+    ROC_AUC = as.numeric(pROC::auc(roc_result))
   ))
 }
 
